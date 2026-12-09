@@ -32,7 +32,7 @@ async function validateLinks(client,org,project,fields,previous={}){
   if(rows.length!==1||(kind==='diagnostic'&&!scores(rows[0])))throw Error('Referência indisponível ou revisão alterada. Atualize o projeto e confira o vínculo: '+key);
  }
 }
-const dimNames=Object.values(fieldLabels('diagnostic'));
+const dimNames=Array.from({length:9},(_,i)=>fieldLabels('diagnostic')['d'+i]);
 function fileUI(){ $('attachmentBox').hidden=$('kind').value!=='evidence'; $('attachment').value=''; $('camera').value=''; }
 function status(t){$('status').textContent=t;const el=$('editorStatus');if(el)el.textContent=t;}function check(r){if(r.error)throw r.error;return r.data}function opts(el,rows){el.replaceChildren(new Option('Selecione',''));for(const [id,n] of rows)el.add(new Option(n,id));}function role(){return members.find(m=>m.org_id===$('org').value)?.role}function clear(){mgReset();epoch++;user=null;members=[];projects=[];$('panel').hidden=true;$('login').hidden=false;$('records').replaceChildren();dashboard(null);$('team').textContent='';$('identity').textContent='';$('title').value='';$('description').value='';opts($('org'),[]);opts($('project'),[]);}
 async function run(fn){try{await fn()}catch(e){status(e.message||String(e))}}
@@ -44,7 +44,7 @@ function store(){try{localStorage.setItem(cacheKey,JSON.stringify(snapshot))}cat
 function cached(){try{return JSON.parse(localStorage.getItem(cacheKey))}catch{return null}}
 function show(){opts($('org'),members.map(m=>[m.org_id,(snapshot.orgs.find(o=>o.id===m.org_id)?.name||m.org_id)+' — '+m.role]));$('identity').textContent=user.email+(offlineMode?' — modo offline (permissões não revalidadas)':'');$('login').hidden=true;$('panel').hidden=false;restorePref();}
 async function onlineContext(u){user=u;members=await allPages(()=>db.from('gar_users').select('org_id,role').eq('user_id',u.id).order('org_id'));const orgs=await allPages(()=>db.from('gar_orgs').select('id,name').order('id'));const old=cached();snapshot={uid:u.id,origin:window.GAR_CONFIG.url,expires:Date.now()+ttl,members,orgs,projects:{},org:old?.uid===u.id&&old.origin===window.GAR_CONFIG.url?old.org:'',project:old?.uid===u.id&&old.origin===window.GAR_CONFIG.url?old.project:''};offlineMode=false;store();show();}
-// V14.15.0-RC10-HF2: local lease is separate from the server access token.
+// V14.15.0-RC10-HF3: local lease is separate from the server access token.
 function localSession(){try{const ref=new URL(window.GAR_CONFIG.url).hostname.split('.')[0];return JSON.parse(localStorage.getItem('sb-'+ref+'-auth-token'));}catch{return null;}}
 function networkFailure(e){return e instanceof TypeError||e?.name==='AuthRetryableFetchError'||/failed to fetch|network|load failed|tempo limite de rede/i.test(e?.message||'');}
 function recoverLocal(session,c){if(!session?.user?.id||!session.access_token||!session.refresh_token||!c||c.uid!==session.user.id||c.origin!==window.GAR_CONFIG.url||!Number.isFinite(c.expires)||Date.now()>=c.expires||!Array.isArray(c.members)||!Array.isArray(c.orgs))throw Error('Sessão local indisponível ou expirada. Entre online.');snapshot=c;user=session.user;members=c.members;offlineMode=true;show();}
