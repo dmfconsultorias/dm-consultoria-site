@@ -1,8 +1,8 @@
 {
   "name": "D&M Consultoria Diagnóstico e Auditoria — G.A.R.",
-  "short_name": "G.A.R. Produção",
-  "start_url": "./",
-  "scope": "./",
+  "short_name": "G.A.R.",
+  "start_url": "/gar-producao/",
+  "scope": "/gar-producao/",
   "display": "standalone",
   "background_color": "#f2f6f8",
   "theme_color": "#10283f",
