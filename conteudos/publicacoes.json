@@ -1,0 +1,29 @@
+[
+  {
+    "tipo": "Artigo",
+    "categoria": "Gestão financeira",
+    "titulo": "CMV: como transformar o custo de mercadorias em decisões",
+    "descricao": "No setor de Alimentos & Bebidas, conhecer o CMV é essencial — mas o indicador só cria valor quando orienta ações de compra, estoque, ficha técnica e precificação.",
+    "url": "/conteudos/artigos/cmv-e-gestao-de-custos.html",
+    "leitura": "6 min",
+    "data": "2026-12-11"
+  },
+  {
+    "tipo": "Artigo",
+    "categoria": "Auditoria e processos",
+    "titulo": "Auditoria operacional: como sair do checklist e gerar melhorias",
+    "descricao": "Uma auditoria útil não termina na constatação do problema. O valor está em registrar evidências, avaliar riscos, priorizar correções e confirmar sua eficácia.",
+    "url": "/conteudos/artigos/auditoria-operacional-que-gera-acao.html",
+    "leitura": "5 min",
+    "data": "2026-12-11"
+  },
+  {
+    "tipo": "Mini-e-book",
+    "categoria": "Indicadores",
+    "titulo": "Guia prático de indicadores em A&B",
+    "descricao": "Material introdutório em PDF sobre CMV, margem, perdas, produtividade e rotina de análise.",
+    "url": "/conteudos/ebooks/guia-pratico-indicadores-ab.pdf",
+    "leitura": "PDF gratuito",
+    "data": "2026-12-11"
+  }
+]
