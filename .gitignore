@@ -1,0 +1,12 @@
+
+# Arquivos temporarios da automacao SEO/GEO
+seo-preview/
+metadados-seo.json
+
+# Arquivos temporarios do Python
+__pycache__/
+*.pyc
+
+# Ambientes locais
+.venv/
+venv/
