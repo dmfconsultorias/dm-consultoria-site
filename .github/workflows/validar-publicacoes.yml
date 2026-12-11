@@ -75,6 +75,22 @@ jobs:
       - name: Verificar arquivos autorizados no pacote
         run: python scripts/verificar_pacote.py
 
+      - name: Comparar pacote com repositorio
+        run: |
+          echo "Arquivos que seriam atualizados:"
+          git diff --no-index -- /dev/null pacote-publicacao/sitemap.xml || test "$?" -eq 1
+
+          for arquivo in pacote-publicacao/conteudos/artigos/*.html; do
+            destino="${arquivo#pacote-publicacao/}"
+            echo "Verificando: $destino"
+
+            if cmp -s "$arquivo" "$destino"; then
+              echo "SEM ALTERACAO: $destino"
+            else
+              echo "ALTERACAO NECESSARIA: $destino"
+            fi
+          done
+
       - name: Guardar pacote de publicacao
         uses: actions/upload-artifact@v4
         with:
