@@ -57,15 +57,25 @@ def verificar_html(conteudo, arquivo):
             f"{arquivo}: possivel tag HTML malformada"
         )
 
-    if conteudo.lower().count("<head") != 1:
+    
+    if len(re.findall(
+        r"<head(?:\s[^>]*|/?)>",
+        conteudo,
+        flags=re.IGNORECASE
+    )) != 1:
         raise ValueError(
             f"{arquivo}: quantidade incorreta de HEAD"
         )
 
-    if conteudo.lower().count("</head") != 1:
+    if len(re.findall(
+        r"</head\s*>",
+        conteudo,
+        flags=re.IGNORECASE
+    )) != 1:
         raise ValueError(
-            f"{arquivo}: fechamento HEAD duplicado"
+            f"{arquivo}: quantidade incorreta de fechamentos HEAD"
         )
+
 
 def aplicar(conteudo, item):
     titulo = html.escape(item["title"])
