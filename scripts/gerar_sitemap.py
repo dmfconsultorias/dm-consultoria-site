@@ -3,23 +3,66 @@ import json
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 RAIZ = Path(__file__).resolve().parent.parent
 CADASTRO = RAIZ / "conteudos" / "publicacoes.json"
 SITEMAP = RAIZ / "sitemap.xml"
+
 DOMINIO = "https://demconsultorias.com.br"
+
+PAGINAS_INSTITUCIONAIS = [
+    "/",
+    "/portfolio/",
+    "/gar/",
+    "/conteudos/",
+]
 
 NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
 ET.register_namespace("", NS)
 
 
+def validar_caminho(url):
+    if not isinstance(url, str):
+        raise ValueError("URL invalida")
+
+    partes = urlsplit(url)
+
+    if (
+        not url.startswith("/")
+        or url.startswith("//")
+        or partes.scheme
+        or partes.netloc
+        or partes.query
+        or partes.fragment
+        or "\\" in url
+    ):
+        raise ValueError(f"URL nao permitida: {url}")
+
+    caminho = unquote(partes.path)
+
+    if "%" in caminho or "\\" in caminho:
+        raise ValueError(f"Codificacao invalida: {url}")
+
+    relativo = Path(caminho.lstrip("/"))
+
+    if ".." in relativo.parts:
+        raise ValueError(f"Caminho inseguro: {url}")
+
+    destino = RAIZ / relativo
+
+    if caminho.endswith("/"):
+        destino = destino / "index.html"
+
+    if not destino.is_file():
+        raise ValueError(f"Arquivo nao encontrado: {url}")
+
+    return DOMINIO + quote(caminho, safe="/-._~")
+
+
 def gerar():
     if not CADASTRO.is_file():
         raise ValueError("publicacoes.json nao encontrado")
-
-    if not SITEMAP.is_file():
-        raise ValueError("sitemap.xml atual nao encontrado")
 
     publicacoes = json.loads(
         CADASTRO.read_text(encoding="utf-8-sig")
@@ -28,49 +71,35 @@ def gerar():
     if not isinstance(publicacoes, list):
         raise ValueError("Cadastro de publicacoes invalido")
 
-    # Preserva enderecos ja existentes no sitemap
-    arvore_atual = ET.parse(SITEMAP)
     urls = set()
 
-    for item in arvore_atual.findall(f".//{{{NS}}}loc"):
-        if item.text and item.text.strip():
-            url = item.text.strip()
-            if urlsplit(url).netloc != "demconsultorias.com.br":
-                raise ValueError(f"Dominio inesperado: {url}")
-            urls.add(url)
+    # Paginas institucionais publicas
+    for pagina in PAGINAS_INSTITUCIONAIS:
+        urls.add(validar_caminho(pagina))
 
-    # Acrescenta publicacoes cadastradas
+    # Artigos e mini-e-books cadastrados
     for publicacao in publicacoes:
-        caminho = publicacao.get("url", "")
+        if not isinstance(publicacao, dict):
+            raise ValueError("Publicacao invalida")
 
-        if not isinstance(caminho, str):
-            raise ValueError("URL de publicacao invalida")
-
-        partes = urlsplit(caminho)
-
-        if (
-            not caminho.startswith("/conteudos/")
-            or partes.scheme
-            or partes.netloc
-            or partes.query
-            or partes.fragment
-            or ".." in partes.path.split("/")
+        caminho = publicacao.get("url")
+        if not isinstance(caminho, str) or not caminho.startswith(
+            "/conteudos/"
         ):
-            raise ValueError(f"Caminho invalido: {caminho}")
+            raise ValueError(f"URL de publicacao invalida: {caminho}")
 
-        arquivo = RAIZ / partes.path.lstrip("/")
+        urls.add(validar_caminho(caminho))
 
-        if not arquivo.is_file():
-            raise ValueError(f"Arquivo nao encontrado: {caminho}")
-
-        urls.add(DOMINIO + quote(partes.path, safe="/-._~"))
-
-    # Gera XML padronizado
+    # Criar sitemap atualizado
     raiz_xml = ET.Element(f"{{{NS}}}urlset")
 
     for endereco in sorted(urls):
-        elemento = ET.SubElement(raiz_xml, f"{{{NS}}}url")
-        ET.SubElement(elemento, f"{{{NS}}}loc").text = endereco
+        elemento = ET.SubElement(
+            raiz_xml, f"{{{NS}}}url"
+        )
+        ET.SubElement(
+            elemento, f"{{{NS}}}loc"
+        ).text = endereco
 
     ET.indent(raiz_xml, space="  ")
 
