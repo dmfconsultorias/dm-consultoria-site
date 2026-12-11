@@ -1,0 +1,14 @@
+
+# D&M Consultoria - Configuracao de rastreamento
+
+User-agent: *
+Allow: /
+Disallow: /auditoria/
+Disallow: /gar-producao/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /auditoria/
+Disallow: /gar-producao/
+
+Sitemap: https://demconsultorias.com.br/sitemap.xml
