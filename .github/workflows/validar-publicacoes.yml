@@ -72,6 +72,9 @@ jobs:
           cp seo-preview/conteudos/artigos/*.html pacote-publicacao/conteudos/artigos/
           echo "PACOTE DE PUBLICACAO PREPARADO"
 
+      - name: Verificar arquivos autorizados no pacote
+        run: python scripts/verificar_pacote.py
+
       - name: Guardar pacote de publicacao
         uses: actions/upload-artifact@v4
         with:
