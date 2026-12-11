@@ -25,5 +25,15 @@
     "url": "/conteudos/ebooks/guia-pratico-indicadores-ab.pdf",
     "leitura": "PDF gratuito",
     "data": "2026-12-11"
+ 
+  },
+  {
+    "tipo": "Artigo",
+    "categoria": "Indicadores e rentabilidade",
+    "titulo": "Os 7 indicadores essenciais para melhorar a rentabilidade de restaurantes",
+    "descricao": "Conheça sete indicadores fundamentais para melhorar o controle financeiro, reduzir desperdícios e aumentar a rentabilidade de restaurantes, com exemplos práticos e orientações de gestão.",
+    "url": "/conteudos/artigos/7-indicadores-rentabilidade-restaurantes.html",
+    "leitura": "9 min",
+    "data": "2026-12-11"
   }
 ]
