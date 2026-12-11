@@ -20,15 +20,26 @@ def resumir(texto, limite=155):
     return texto[:limite - 3].rsplit(" ", 1)[0] + "..."
 
 
-def titulo_seo(titulo):
+
+def titulo_seo(publicacao):
+    titulo = publicacao.get("titulo_seo") or publicacao["titulo"]
     titulo = " ".join(titulo.split())
+
     marca = " | D&M Consultoria"
-    limite = 60 - len(marca)
 
-    if len(titulo) > limite:
-        titulo = titulo[:limite].rsplit(" ", 1)[0]
+    if titulo.endswith(marca):
+        resultado = titulo
+    else:
+        resultado = titulo + marca
 
-    return titulo + marca
+    if len(resultado) > 60:
+        raise ValueError(
+            "Titulo SEO muito longo. "
+            "Cadastre um titulo_seo mais curto para: "
+            + publicacao["titulo"]
+        )
+
+    return resultado
 
 
 def gerar():
@@ -74,7 +85,7 @@ def gerar():
 
         resultado.append({
             "arquivo": caminho,
-            "title": titulo_seo(titulo),
+            "title": titulo_seo(publicacao),
             "description": resumir(descricao),
             "canonical": url,
             "schema": schema
