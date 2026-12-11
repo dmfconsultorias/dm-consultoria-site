@@ -63,3 +63,18 @@ jobs:
           name: artigos-seo-preview
           path: seo-preview/
           retention-days: 7
+
+      - name: Preparar pacote de publicacao
+        run: |
+          mkdir -p pacote-publicacao
+          cp sitemap.xml pacote-publicacao/
+          mkdir -p pacote-publicacao/conteudos/artigos
+          cp seo-preview/conteudos/artigos/*.html pacote-publicacao/conteudos/artigos/
+          echo "PACOTE DE PUBLICACAO PREPARADO"
+
+      - name: Guardar pacote de publicacao
+        uses: actions/upload-artifact@v4
+        with:
+          name: pacote-publicacao-seo
+          path: pacote-publicacao/
+          retention-days: 7
