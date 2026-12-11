@@ -27,6 +27,46 @@ def substituir_unico(conteudo, padrao, novo, campo):
     return resultado
 
 
+def verificar_html(conteudo, arquivo):
+    verificacoes = {
+        "DOCTYPE": r"<!doctype\s+html",
+        "HTML": r"<html\b",
+        "HEAD": r"<head\b",
+        "Fechamento HEAD": r"</head\s*>",
+        "BODY": r"<body\b",
+        "Fechamento BODY": r"</body\s*>",
+        "TITLE": r"<title\b[^>]*>.*?</title\s*>",
+        "H1": r"<h1\b[^>]*>.*?</h1\s*>",
+    }
+
+    for nome, padrao in verificacoes.items():
+        if not re.search(
+            padrao, conteudo,
+            flags=re.IGNORECASE | re.DOTALL
+        ):
+            raise ValueError(
+                f"{arquivo}: elemento ausente: {nome}"
+            )
+
+    if re.search(
+        r"<<\s*(meta|title|link|script)\b",
+        conteudo,
+        flags=re.IGNORECASE
+    ):
+        raise ValueError(
+            f"{arquivo}: possivel tag HTML malformada"
+        )
+
+    if conteudo.lower().count("<head") != 1:
+        raise ValueError(
+            f"{arquivo}: quantidade incorreta de HEAD"
+        )
+
+    if conteudo.lower().count("</head") != 1:
+        raise ValueError(
+            f"{arquivo}: fechamento HEAD duplicado"
+        )
+
 def aplicar(conteudo, item):
     titulo = html.escape(item["title"])
     descricao = html.escape(
@@ -119,8 +159,14 @@ def executar():
 
         origem = RAIZ / caminho.lstrip("/")
 
-        original = origem.read_text(encoding="utf-8")
-        atualizado = aplicar(original, item)
+       original = origem.read_text(encoding="utf-8")
+
+verificar_html(original, caminho)
+
+atualizado = aplicar(original, item)
+
+verificar_html(atualizado, caminho)
+
 
         preparados.append((caminho, atualizado))
 
