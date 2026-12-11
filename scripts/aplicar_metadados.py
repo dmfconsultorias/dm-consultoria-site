@@ -146,6 +146,7 @@ def executar():
 
     preparados = []
 
+   
     for item in itens:
         caminho = item["arquivo"]
 
@@ -159,16 +160,16 @@ def executar():
 
         origem = RAIZ / caminho.lstrip("/")
 
-       original = origem.read_text(encoding="utf-8")
+        original = origem.read_text(encoding="utf-8")
 
-verificar_html(original, caminho)
+        verificar_html(original, caminho)
 
-atualizado = aplicar(original, item)
+        atualizado = aplicar(original, item)
 
-verificar_html(atualizado, caminho)
-
+        verificar_html(atualizado, caminho)
 
         preparados.append((caminho, atualizado))
+
 
     # Gravar apenas depois de validar todos
     for caminho, atualizado in preparados:
