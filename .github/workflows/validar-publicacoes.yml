@@ -54,6 +54,9 @@ jobs:
       - name: Aplicar metadados em copias de teste
         run: python scripts/aplicar_metadados.py
 
+      - name: Verificar integridade final do SEO
+        run: python scripts/verificar_saida_seo.py
+
       - name: Guardar artigos SEO para revisao
         uses: actions/upload-artifact@v4
         with:
