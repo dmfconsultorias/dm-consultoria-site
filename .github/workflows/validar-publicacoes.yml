@@ -35,3 +35,18 @@ jobs:
           git diff -- sitemap.xml
           echo "Total de enderecos gerados:"
           grep -c '<loc>' sitemap.xml
+
+      - name: Gerar metadados SEO e GEO
+        run: python scripts/gerar_metadados.py
+
+      - name: Conferir metadados gerados
+        run: |
+          echo "Conferindo metadados dos artigos:"
+          python -c "import json; dados=json.load(open('metadados-seo.json',encoding='utf-8')); print('TOTAL DE ARTIGOS:',len(dados)); [print('TITULO SEO:',item['title']) for item in dados]"
+
+      - name: Guardar metadados para revisao
+        uses: actions/upload-artifact@v4
+        with:
+          name: metadados-seo-teste
+          path: metadados-seo.json
+          retention-days: 7
