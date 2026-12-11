@@ -25,3 +25,13 @@ jobs:
 
       - name: Validar publicacoes
         run: python scripts/validar_publicacoes.py
+
+      - name: Gerar sitemap de teste
+        run: python scripts/gerar_sitemap.py
+
+      - name: Conferir alteracoes do sitemap
+        run: |
+          echo "Resultado da geracao do sitemap:"
+          git diff -- sitemap.xml
+          echo "Total de enderecos gerados:"
+          grep -c '<loc>' sitemap.xml
