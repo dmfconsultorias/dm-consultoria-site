@@ -147,7 +147,7 @@ jobs:
           delete-branch: true
           commit-message: "Atualizar artigos e sitemap SEO"
 
-                  title: "Atualizacao automatica SEO - D&M Consultoria"
+          title: "Atualizacao automatica SEO - D&M Consultoria"
           body: |
             Atualizacao automatica dos arquivos SEO/GEO.
 
