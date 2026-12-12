@@ -6,8 +6,11 @@ on:
     branches:
       - automacao-seo-geo
 
+
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
+
 
 jobs:
   validar:
@@ -129,6 +132,34 @@ jobs:
           git status --short
 
           echo "TESTE CONCLUIDO - SEM COMMIT"
+
+      - name: Criar Pull Request de atualizacao SEO
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: automacao-seo-geo
+          branch: atualizacao-automatica-seo
+          delete-branch: true
+          commit-message: "Atualizar artigos e sitemap SEO"
+          title: "Atualizacao automatica SEO - D&M Consultoria"
+          body: |
+            Atualizacao automatica dos arquivos SEO/GEO.
+
+            Arquivos autorizados:
+            - sitemap.xml
+            - conteudos/artigos/*.html
+
+            Validacoes executadas:
+            - Biblioteca
+            - Metadados SEO/GEO
+            - Integridade HTML
+            - Sitemap
+            - Pacote de publicacao
+
+            Revisar as alteracoes antes de aprovar.
+          add-paths: |
+            sitemap.xml
+            conteudos/artigos/*.html
 
 
       - name: Guardar pacote de publicacao
