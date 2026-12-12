@@ -77,16 +77,12 @@ def verificar_html(conteudo, arquivo):
         )
 
 
+
 def aplicar(conteudo, item):
     titulo = html.escape(item["title"])
-    descricao = html.escape(
-        item["description"], quote=True
-    )
-    canonical = html.escape(
-        item["canonical"], quote=True
-    )
+    descricao = html.escape(item["description"], quote=True)
+    canonical = html.escape(item["canonical"], quote=True)
 
-    # Atualizar titulo existente
     conteudo = substituir_unico(
         conteudo,
         r"<title\b[^>]*>.*?</title\s*>",
@@ -94,7 +90,6 @@ def aplicar(conteudo, item):
         "title"
     )
 
-    # Atualizar descricao existente
     conteudo = substituir_unico(
         conteudo,
         r'<meta\b(?=[^>]*\bname\s*=\s*["\']description["\'])[^>]*>',
@@ -102,30 +97,20 @@ def aplicar(conteudo, item):
         "meta description"
     )
 
-    # Localizar head
-    head = re.search(
-        r"</head\s*>",
-        conteudo,
-        flags=re.IGNORECASE
+    padrao_canonical = (
+        r'<link\b(?=[^>]*\brel\s*=\s*'
+        r'["\']canonical["\'])[^>]*>'
     )
 
-    if not head:
-        raise ValueError("Fechamento </head> nao encontrado")
+    nova_canonical = (
+        f'<link rel="canonical" href="{canonical}">'
+    )
 
-    # Evitar duplicacao de metadados
-    if re.search(
-        r'<link\b(?=[^>]*\brel\s*=\s*["\']canonical["\'])',
-        conteudo,
-        flags=re.IGNORECASE
-    ):
-        raise ValueError("Canonical existente: revisar manualmente")
-
-    if re.search(
-        r'<script\b[^>]*type\s*=\s*["\']application/ld\+json["\']',
-        conteudo,
-        flags=re.IGNORECASE
-    ):
-        raise ValueError("JSON-LD existente: revisar manualmente")
+    padrao_schema = (
+        r'<script\b(?=[^>]*\btype\s*=\s*'
+        r'["\']application/ld\+json["\'])'
+        r'[^>]*>.*?</script\s*>'
+    )
 
     schema = json.dumps(
         item["schema"],
@@ -133,20 +118,75 @@ def aplicar(conteudo, item):
         indent=2
     ).replace("</", "<\\/")
 
-    bloco = (
-        '\n<link rel="canonical" href="' + canonical + '">\n'
+    novo_schema = (
         '<script type="application/ld+json">\n'
         + schema +
-        '\n</script>\n'
+        '\n</script>'
     )
 
-    posicao = head.start()
-
-    return (
-        conteudo[:posicao]
-        + bloco
-        + conteudo[posicao:]
+    existentes = re.findall(
+        padrao_schema,
+        conteudo,
+        flags=re.IGNORECASE | re.DOTALL
     )
+
+    if len(existentes) > 1:
+        raise ValueError("Multiplos JSON-LD: revisar")
+
+    if existentes:
+        texto = re.sub(
+            r"^<script[^>]*>|</script\s*>$",
+            "",
+            existentes[0],
+            flags=re.IGNORECASE
+        )
+        atual = json.loads(texto)
+        if atual.get("@type") != "Article":
+            raise ValueError("JSON-LD nao e Article")
+
+    conteudo, n_canonical = re.subn(
+        padrao_canonical,
+        lambda _: nova_canonical,
+        conteudo,
+        flags=re.IGNORECASE
+    )
+
+    if n_canonical > 1:
+        raise ValueError("Canonical duplicada")
+
+    conteudo, n_schema = re.subn(
+        padrao_schema,
+        lambda _: novo_schema,
+        conteudo,
+        flags=re.IGNORECASE | re.DOTALL
+    )
+
+    pendentes = []
+
+    if n_canonical == 0:
+        pendentes.append(nova_canonical)
+
+    if n_schema == 0:
+        pendentes.append(novo_schema)
+
+    if pendentes:
+        head = re.search(
+            r"</head\s*>",
+            conteudo,
+            flags=re.IGNORECASE
+        )
+        if not head:
+            raise ValueError("HEAD nao encontrado")
+
+        conteudo = (
+            conteudo[:head.start()]
+            + "\n"
+            + "\n".join(pendentes)
+            + "\n"
+            + conteudo[head.start():]
+        )
+
+    return conteudo
 
 
 def executar():
