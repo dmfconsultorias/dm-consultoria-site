@@ -2,11 +2,17 @@
 name: Validar Publicacoes D&M
 
 
+
 on:
   push:
     branches:
       - main
       - automacao-seo-geo
+
+  pull_request:
+    branches:
+      - main
+
 
 
 
