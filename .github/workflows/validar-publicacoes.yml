@@ -1,0 +1,176 @@
+
+name: Validar Publicacoes D&M
+
+
+on:
+  push:
+    branches:
+      - main
+      - automacao-seo-geo
+
+
+
+permissions:
+  contents: write
+  pull-requests: write
+
+
+jobs:
+  validar:
+    name: Verificar biblioteca
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar arquivos do repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validar publicacoes
+        run: python scripts/validar_publicacoes.py
+
+      - name: Gerar sitemap de teste
+        run: python scripts/gerar_sitemap.py
+
+      - name: Conferir alteracoes do sitemap
+        run: |
+          echo "Resultado da geracao do sitemap:"
+          git diff -- sitemap.xml
+          echo "Total de enderecos gerados:"
+          grep -c '<loc>' sitemap.xml
+
+      - name: Gerar metadados SEO e GEO
+        run: python scripts/gerar_metadados.py
+
+      - name: Conferir metadados gerados
+        run: |
+          echo "Conferindo metadados dos artigos:"
+          python -c "import json; dados=json.load(open('metadados-seo.json',encoding='utf-8')); print('TOTAL DE ARTIGOS:',len(dados)); [print('TITULO SEO:',item['title']) for item in dados]"
+
+      - name: Guardar metadados para revisao
+        uses: actions/upload-artifact@v4
+        with:
+          name: metadados-seo-teste
+          path: metadados-seo.json
+          retention-days: 7
+
+      - name: Aplicar metadados em copias de teste
+        run: python scripts/aplicar_metadados.py
+
+      - name: Verificar integridade final do SEO
+        run: python scripts/verificar_saida_seo.py
+
+      - name: Guardar artigos SEO para revisao
+        uses: actions/upload-artifact@v4
+        with:
+          name: artigos-seo-preview
+          path: seo-preview/
+          retention-days: 7
+
+      - name: Preparar pacote de publicacao
+        run: |
+          mkdir -p pacote-publicacao
+          cp sitemap.xml pacote-publicacao/
+          mkdir -p pacote-publicacao/conteudos/artigos
+          cp seo-preview/conteudos/artigos/*.html pacote-publicacao/conteudos/artigos/
+          echo "PACOTE DE PUBLICACAO PREPARADO"
+
+      - name: Verificar arquivos autorizados no pacote
+        run: python scripts/verificar_pacote.py
+
+     
+  
+      - name: Comparar pacote com repositorio
+        run: |
+          echo "COMPARACAO COM ARQUIVOS VERSIONADOS"
+
+          for arquivo in sitemap.xml conteudos/artigos/*.html; do
+            pacote="pacote-publicacao/$arquivo"
+
+            if [ ! -f "$pacote" ]; then
+              continue
+            fi
+
+            if git cat-file -e "HEAD:$arquivo" 2>/dev/null; then
+              if git show "HEAD:$arquivo" | cmp -s - "$pacote"; then
+                echo "SEM ALTERACAO: $arquivo"
+              else
+                echo "ALTERACAO NECESSARIA: $arquivo"
+              fi
+            else
+              echo "ARQUIVO NOVO: $arquivo"
+            fi
+          done
+
+          echo "COMPARACAO CONCLUIDA"
+
+
+      - name: Simular aplicacao controlada
+        run: |
+          mkdir -p simulacao-publicacao
+
+          cp -a conteudos simulacao-publicacao/
+
+          cp pacote-publicacao/conteudos/artigos/*.html \
+            simulacao-publicacao/conteudos/artigos/
+
+          echo "Arquivos preparados na simulacao:"
+
+          find simulacao-publicacao/conteudos/artigos \
+            -maxdepth 1 -name "*.html" -type f
+
+          echo "SIMULACAO CONCLUIDA"
+
+      - name: Testar atualizacao dos arquivos versionados
+        run: |
+          echo "TESTE DE ATUALIZACAO CONTROLADA"
+
+          cp pacote-publicacao/sitemap.xml sitemap.xml
+          cp pacote-publicacao/conteudos/artigos/*.html conteudos/artigos/
+
+          echo "Arquivos modificados:"
+          git status --short
+
+          echo "TESTE CONCLUIDO - SEM COMMIT"
+
+      
+      - name: Criar Pull Request de atualizacao SEO
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: main
+          branch: atualizacao-automatica-seo
+          delete-branch: true
+          commit-message: "Atualizar artigos e sitemap SEO"
+
+          title: "Atualizacao automatica SEO - D&M Consultoria"
+          body: |
+            Atualizacao automatica dos arquivos SEO/GEO.
+
+            Arquivos autorizados:
+            - sitemap.xml
+            - conteudos/artigos/*.html
+
+            Validacoes executadas:
+            - Biblioteca
+            - Metadados SEO/GEO
+            - Integridade HTML
+            - Sitemap
+            - Pacote de publicacao
+
+            Revisar as alteracoes antes de aprovar.
+          add-paths: |
+            sitemap.xml
+            conteudos/artigos/*.html
+
+
+      - name: Guardar pacote de publicacao
+        uses: actions/upload-artifact@v4
+        with:
+          name: pacote-publicacao-seo
+          path: pacote-publicacao/
+          retention-days: 7
