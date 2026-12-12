@@ -48,6 +48,17 @@
     "url": "/conteudos/ebooks/DM_Mini_Ebook_10_Erros_Lucratividade_Restaurantes.pdf",
     "leitura": "PDF gratuito",
     "data": "2026-12-11"
-  }
+  },
+{
+  "tipo": "Artigo",
+  "categoria": "Teste técnico",
+  "titulo": "Teste de automação de publicações",
+  "titulo_seo": "Teste de Automação SEO",
+  "descricao": "Página de teste para verificar a automação de publicações, metadados SEO/GEO e sitemap da D&M Consultoria.",
+  "url": "/conteudos/artigos/teste-automacao-seo.html",
+  "leitura": "2 min",
+  "data": "2026-12-12"
+}
+
 ]
 
