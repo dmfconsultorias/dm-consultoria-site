@@ -114,6 +114,18 @@ jobs:
 
           echo "SIMULACAO CONCLUIDA"
 
+      - name: Testar atualizacao dos arquivos versionados
+        run: |
+          echo "TESTE DE ATUALIZACAO CONTROLADA"
+
+          cp pacote-publicacao/sitemap.xml sitemap.xml
+          cp pacote-publicacao/conteudos/artigos/*.html conteudos/artigos/
+
+          echo "Arquivos modificados:"
+          git status --short
+
+          echo "TESTE CONCLUIDO - SEM COMMIT"
+
 
       - name: Guardar pacote de publicacao
         uses: actions/upload-artifact@v4
