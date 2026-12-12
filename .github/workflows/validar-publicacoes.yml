@@ -1,10 +1,13 @@
 
 name: Validar Publicacoes D&M
 
+
 on:
   push:
     branches:
+      - main
       - automacao-seo-geo
+
 
 
 permissions:
@@ -133,13 +136,17 @@ jobs:
 
           echo "TESTE CONCLUIDO - SEM COMMIT"
 
+      
       - name: Criar Pull Request de atualizacao SEO
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          base: automacao-seo-geo
+          base: main
           branch: atualizacao-automatica-seo
           delete-branch: true
+          commit-message: "Atualizar artigos e sitemap SEO"
+
           commit-message: "Atualizar artigos e sitemap SEO"
           title: "Atualizacao automatica SEO - D&M Consultoria"
           body: |
