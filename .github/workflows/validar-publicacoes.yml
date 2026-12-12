@@ -98,6 +98,22 @@ jobs:
 
           echo "COMPARACAO CONCLUIDA"
 
+      - name: Simular aplicacao controlada
+        run: |
+          mkdir -p simulacao-publicacao
+
+          cp -a conteudos simulacao-publicacao/
+
+          cp pacote-publicacao/conteudos/artigos/*.html \
+            simulacao-publicacao/conteudos/artigos/
+
+          echo "Arquivos preparados na simulacao:"
+
+          find simulacao-publicacao/conteudos/artigos \
+            -maxdepth 1 -name "*.html" -type f
+
+          echo "SIMULACAO CONCLUIDA"
+
 
       - name: Guardar pacote de publicacao
         uses: actions/upload-artifact@v4
