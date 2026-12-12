@@ -75,14 +75,19 @@ jobs:
       - name: Verificar arquivos autorizados no pacote
         run: python scripts/verificar_pacote.py
 
+     
       - name: Comparar pacote com repositorio
         run: |
-          echo "Arquivos que seriam atualizados:"
-          git diff --no-index -- /dev/null pacote-publicacao/sitemap.xml || test "$?" -eq 1
+          echo "COMPARACAO DOS ARQUIVOS SEO"
+
+          if cmp -s pacote-publicacao/sitemap.xml sitemap.xml; then
+            echo "SEM ALTERACAO: sitemap.xml"
+          else
+            echo "ALTERACAO NECESSARIA: sitemap.xml"
+          fi
 
           for arquivo in pacote-publicacao/conteudos/artigos/*.html; do
             destino="${arquivo#pacote-publicacao/}"
-            echo "Verificando: $destino"
 
             if cmp -s "$arquivo" "$destino"; then
               echo "SEM ALTERACAO: $destino"
@@ -90,6 +95,9 @@ jobs:
               echo "ALTERACAO NECESSARIA: $destino"
             fi
           done
+
+          echo "COMPARACAO CONCLUIDA"
+
 
       - name: Guardar pacote de publicacao
         uses: actions/upload-artifact@v4
