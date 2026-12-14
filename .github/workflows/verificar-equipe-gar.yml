@@ -34,11 +34,16 @@ jobs:
           assert 'id="teamManagement"' in page and 'id="teamLink"' in page
           assert "from './team.js'" in app and "teamManagement.refresh()" in app
           assert "'team.js'" in sw
-          assert 'V14.16.0-PROD.2' in page and 'V14.16.0-PROD.2' in app and 'V14.16.0-PROD.2' in sw
+          assert 'V14.17.0-PROD.3' in page and 'V14.17.0-PROD.3' in app and 'V14.17.0-PROD.3' in sw
           assert "auth: \"user\"" in backend
           assert 'ctx.supabaseAdmin' in backend and 'admin.from("gar_users")' in backend
-          assert 'auth.admin.inviteUserByEmail' in backend
+          assert 'auth.admin.createUser' in backend
+          assert 'auth.admin.updateUserById' in backend
+          assert 'gar_password_change_required' in backend
+          assert "action:'create'" in team
+          assert "action:'change_password'" in app
+          assert 'id="passwordSetup"' in page
           assert "functions.invoke('gar-team'" in team
-          assert Path('gar-producao/ativar.html').is_file()
+          assert not Path('gar-producao/ativar.html').exists()
           print('Estrutura de cadastro de consultores consistente.')
           PY
