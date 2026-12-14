@@ -3,7 +3,7 @@ export function setupTeamManagement({client, org, isAdmin}) {
   const $ = id => document.getElementById(id);
   const panel = $('teamManagement'), link = $('teamLink');
   const form = $('teamForm'), list = $('teamList'), message = $('teamMessage');
-  const credentials = $('teamCredentials'), provisional = $('teamProvisional');
+  const credentials = $('teamCredentials'), provisional = $('teamProvisional'), projectsSelect = $('teamProjects');
   let busy = false, generation = 0;
   const status = text => { message.textContent = text; };
   const allowed = () => isAdmin() && navigator.onLine && Boolean(org());
@@ -44,6 +44,10 @@ export function setupTeamManagement({client, org, isAdmin}) {
       const data = await call('list');
       if (token !== generation || !allowed()) return;
       list.replaceChildren();
+      projectsSelect.replaceChildren();
+      for (const project of (data.projects || [])) {
+        projectsSelect.add(new Option(project.name, project.id));
+      }
       const members = data.members || [];
       if (!members.length) {
         const empty = document.createElement('p');
@@ -57,7 +61,8 @@ export function setupTeamManagement({client, org, isAdmin}) {
         const name = document.createElement('strong');
         name.textContent = m.name || m.email;
         const extra = document.createElement('small');
-        extra.textContent = m.email + (m.confirmed ? ' · conta cadastrada' : ' · confirmação pendente');
+        const linked = (data.projects || []).filter(p => (m.projects || []).includes(p.id)).map(p => p.name);
+        extra.textContent = m.email + (m.confirmed ? ' · conta cadastrada' : ' · confirmação pendente') + ' · Projetos: ' + (linked.join(', ') || 'nenhum');
         detail.append(name, extra);
         const revoke = document.createElement('button');
         revoke.type = 'button';
@@ -77,8 +82,9 @@ export function setupTeamManagement({client, org, isAdmin}) {
     event.preventDefault();
     if (busy || !allowed()) return;
     const name = $('teamName').value.trim(), email = $('teamEmail').value.trim();
-    if (name.length < 2 || !$('teamEmail').validity.valid) {
-      status('Preencha nome e e-mail válidos.');
+    const projects = Array.from(projectsSelect.selectedOptions, o => o.value);
+    if (name.length < 2 || !$('teamEmail').validity.valid || !projects.length) {
+      status('Informe nome, e-mail e pelo menos um projeto autorizado.');
       return;
     }
     busy = true;
@@ -87,7 +93,7 @@ export function setupTeamManagement({client, org, isAdmin}) {
     credentials.hidden = true;
     provisional.value = '';
     try {
-      const result = await call('create', {name, email});
+      const result = await call('create', {name, email, projects});
       form.reset();
       await refresh();
       if (typeof result.password === 'string' && result.password.length > 0) {
