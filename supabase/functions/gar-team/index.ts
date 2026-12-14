@@ -28,9 +28,10 @@ const authenticated = withSupabase({ auth: "user" }, async (req, ctx) => {
 
   const action = input.action;
   const org = input.org;
-  if (!["list", "invite", "revoke"].includes(String(action)) ||
-      typeof org !== "string" || !/^[0-9a-f-]{36}$/i.test(org))
-    return reply({ error: "Operação ou organização inválida." }, 400);
+  if (!["list", "create", "revoke", "change_password"].includes(String(action)))
+    return reply({ error: "Operação inválida." }, 400);
+  if (action !== "change_password" && (typeof org !== "string" || !/^[0-9a-f-]{36}$/i.test(org)))
+    return reply({ error: "Organização inválida." }, 400);
 
   // Acesso administrativo é reavaliado no servidor a CADA solicitação.
   const { data: identity, error: authError } = await ctx.supabase.auth.getUser();
@@ -39,6 +40,23 @@ const authenticated = withSupabase({ auth: "user" }, async (req, ctx) => {
     return reply({ error: "Sessão não autorizada." }, 401);
 
   const admin = ctx.supabaseAdmin;
+  if (action === "change_password") {
+    // Troca inicial é validada no servidor; a senha provisória não é reutilizável.
+    const { data: current, error: currentError } = await admin.auth.admin.getUserById(callerId);
+    if (currentError || !current.user) return reply({ error: "Conta não encontrada." }, 404);
+    if (current.user.app_metadata?.gar_password_change_required !== true)
+      return reply({ error: "Troca inicial não necessária." }, 403);
+    const password = input.password;
+    if (typeof password !== "string" || password.length < 14 || password.length > 128 ||
+        !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password))
+      return reply({ error: "A senha deve ter de 14 a 128 caracteres, incluindo maiúsculas, minúsculas e números." }, 400);
+    const { error } = await admin.auth.admin.updateUserById(callerId, {
+      password,
+      app_metadata: { ...current.user.app_metadata, gar_password_change_required: false },
+    });
+    if (error) return reply({ error: "Falha na atualização da senha." }, 503);
+    return reply({ ok: true, message: "Senha alterada. Entre novamente com sua senha definitiva." });
+  }
   const { data: permission, error: permissionError } = await admin.from("gar_users")
     .select("role").eq("org_id", org).eq("user_id", callerId).maybeSingle();
   if (permissionError) return reply({ error: "Não foi possível validar a permissão." }, 503);
@@ -66,27 +84,42 @@ const authenticated = withSupabase({ auth: "user" }, async (req, ctx) => {
     return reply({ members });
   }
 
-  if (action === "invite") {
+  if (action === "create") {
     const email = String(input.email || "").trim().toLowerCase();
     const name = String(input.name || "").trim();
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
         name.length < 2 || name.length > 100)
       return reply({ error: "Informe nome e e-mail profissional válidos." }, 400);
 
-    // A chave administrativa jamais sai desta Edge Function.
-    const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
-      data: { full_name: name },
-      redirectTo: ORIGIN + "/gar-producao/ativar.html",
+    // Senha forte criada no servidor e retornada apenas nesta resposta.
+    // NUNCA persistir, enviar por e-mail ou registrar em log.
+    const bytes = new Uint8Array(24);
+    crypto.getRandomValues(bytes);
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    const secret = Array.from(bytes, x => alphabet[x % alphabet.length]).join("");
+    const password = "Gar!" + secret + "7z";
+    const { data, error } = await admin.auth.admin.createUser({
+      email, password, email_confirm: true,
+      user_metadata: { full_name: name },
+      app_metadata: { gar_password_change_required: true },
     });
     if (error || !data.user?.id)
-      return reply({ error: "Não foi possível convidar. Confirme se a conta já existe e se o envio de e-mails está configurado." }, 409);
+      return reply({ error: "Não foi possível cadastrar. Confirme se o e-mail já possui conta no sistema." }, 409);
 
     const { error: membershipError } = await admin.from("gar_users").insert({
       org_id: org, user_id: data.user.id, role: "consultant",
     });
-    if (membershipError)
-      return reply({ error: "Convite emitido, mas vínculo não concluído. NÃO reenvie: procure o administrador do Supabase para revisar a conta." }, 409);
-    return reply({ ok: true, message: "Convite enviado. O consultor receberá um link para ativar sua conta." }, 201);
+    if (membershipError) {
+      // Evitar contas órfãs; se limpeza falhar, solicitar revisão manual.
+      const cleanup = await admin.auth.admin.deleteUser(data.user.id);
+      return reply({ error: cleanup.error
+        ? "Cadastro incompleto; solicite revisão administrativa antes de tentar novamente."
+        : "Não foi possível atribuir acesso à organização. Nenhuma conta ativa foi mantida." }, 409);
+    }
+    return reply({
+      ok: true, password, email,
+      message: "Consultor cadastrado. Copie a senha provisória e entregue-a ao profissional por canal seguro; ela não será exibida novamente.",
+    }, 201);
   }
 
   // Revoga apenas o vínculo com a organização, sem apagar a identidade global
