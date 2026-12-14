@@ -40,7 +40,7 @@ jobs:
           assert 'auth.admin.createUser' in backend
           assert 'auth.admin.updateUserById' in backend
           assert 'gar_password_change_required' in backend
-          assert "action:'create'" in team
+          assert "call('create'" in team
           assert "action:'change_password'" in app
           assert 'id="passwordSetup"' in page
           assert "functions.invoke('gar-team'" in team
