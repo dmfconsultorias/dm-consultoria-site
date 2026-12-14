@@ -1,0 +1,44 @@
+name: Verificar equipe G.A.R.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'gar-producao/**'
+      - 'supabase/functions/gar-team/**'
+      - 'docs/GAR-cadastro-consultores.md'
+      - '.github/workflows/verificar-equipe-gar.yml'
+  push:
+    branches: [gar-cadastro-consultores-2026]
+jobs:
+  validar-interface:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Sintaxe do aplicativo e service worker
+        run: |
+          node --check gar-producao/app.js
+          node --check gar-producao/team.js
+          node --check gar-producao/sw.js
+      - name: Verificar integração da interface e cache
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          page=Path('gar-producao/index.html').read_text()
+          app=Path('gar-producao/app.js').read_text()
+          sw=Path('gar-producao/sw.js').read_text()
+          team=Path('gar-producao/team.js').read_text()
+          backend=Path('supabase/functions/gar-team/index.ts').read_text()
+          assert 'id="teamManagement"' in page and 'id="teamLink"' in page
+          assert "from './team.js'" in app and "teamManagement.refresh()" in app
+          assert "'team.js'" in sw
+          assert 'V14.16.0-PROD.2' in page and 'V14.16.0-PROD.2' in app and 'V14.16.0-PROD.2' in sw
+          assert "auth: \"user\"" in backend
+          assert 'ctx.supabaseAdmin' in backend and 'admin.from("gar_users")' in backend
+          assert 'auth.admin.inviteUserByEmail' in backend
+          assert "functions.invoke('gar-team'" in team
+          assert Path('gar-producao/ativar.html').is_file()
+          print('Estrutura de cadastro de consultores consistente.')
+          PY
