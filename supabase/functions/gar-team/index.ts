@@ -81,7 +81,18 @@ const authenticated = withSupabase({ auth: "user" }, async (req, ctx) => {
         confirmed: Boolean(u?.email_confirmed_at),
       });
     }
-    return reply({ members });
+    const { data: projects, error: projectError } = await admin.from("gar_projects")
+      .select("id,name").eq("org_id", org).order("name").limit(501);
+    if (projectError || !projects || projects.length > 500)
+      return reply({ error: "Não foi possível listar os projetos da organização." }, 503);
+    const { data: assignments, error: assignError } = await admin.from("gar_assignments")
+      .select("project_id,user_id").eq("org_id", org).limit(2001);
+    if (assignError || !assignments || assignments.length > 2000)
+      return reply({ error: "Não foi possível listar vínculos de projetos." }, 503);
+    const memberIds = new Set(members.map(m => m.id));
+    return reply({ members: members.map(m => ({
+      ...m, projects: assignments.filter(a => a.user_id === m.id).map(a => a.project_id),
+    })), projects });
   }
 
   if (action === "create") {
@@ -98,6 +109,17 @@ const authenticated = withSupabase({ auth: "user" }, async (req, ctx) => {
     const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
     const secret = Array.from(bytes, x => alphabet[x % alphabet.length]).join("");
     const password = "Gar!" + secret + "7z";
+    const projectIds = input.projects;
+    if (!Array.isArray(projectIds) || !projectIds.length || projectIds.length > 50 ||
+        projectIds.some(p => typeof p !== "string" || !/^[0-9a-f-]{36}$/i.test(p)) ||
+        new Set(projectIds).size !== projectIds.length)
+      return reply({ error: "Selecione de 1 a 50 projetos válidos, sem duplicações." }, 400);
+    // Verificar que TODOS os projetos escolhidos pertencem à organização solicitada.
+    const { data: allowedProjects, error: projectError } = await admin.from("gar_projects")
+      .select("id").eq("org_id", org).in("id", projectIds);
+    if (projectError || (allowedProjects || []).length !== projectIds.length)
+      return reply({ error: "Um ou mais projetos são inválidos para esta organização." }, 400);
+
     const { data, error } = await admin.auth.admin.createUser({
       email, password, email_confirm: true,
       user_metadata: { full_name: name },
@@ -115,6 +137,20 @@ const authenticated = withSupabase({ auth: "user" }, async (req, ctx) => {
       return reply({ error: cleanup.error
         ? "Cadastro incompleto; solicite revisão administrativa antes de tentar novamente."
         : "Não foi possível atribuir acesso à organização. Nenhuma conta ativa foi mantida." }, 409);
+    }
+    const { error: assignmentError } = await admin.from("gar_assignments").insert(
+      projectIds.map(project_id => ({ org_id: org, user_id: data.user.id, project_id }))
+    );
+    if (assignmentError) {
+      // Compensação: nunca deixar vínculo parcial para uma conta recém-criada.
+      const links = await admin.from("gar_assignments").delete()
+        .eq("org_id", org).eq("user_id", data.user.id);
+      const member = await admin.from("gar_users").delete()
+        .eq("org_id", org).eq("user_id", data.user.id);
+      const account = await admin.auth.admin.deleteUser(data.user.id);
+      return reply({ error: links.error || member.error || account.error
+        ? "Cadastro incompleto. Não repita a operação: solicite revisão administrativa."
+        : "Falha ao atribuir os projetos; conta criada foi revertida." }, 409);
     }
     return reply({
       ok: true, password, email,
