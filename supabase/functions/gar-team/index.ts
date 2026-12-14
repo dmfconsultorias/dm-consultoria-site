@@ -1,5 +1,5 @@
 // G.A.R. — gestão segura de consultores da organização.
-// Implantação necessária no Supabase de PRODUÇÃO antes de liberar a interface.
+// Implantação e homologação no PILOTO antes de liberar em produção.
 import { withSupabase } from "npm:@supabase/server@1";
 
 const ORIGIN = "https://demconsultorias.com.br";
@@ -82,14 +82,13 @@ const authenticated = withSupabase({ auth: "user" }, async (req, ctx) => {
       });
     }
     const { data: projects, error: projectError } = await admin.from("gar_projects")
-      .select("id,name").eq("org_id", org).order("name").limit(501);
+      .select("id,name").eq("org_id", org).eq("archived", false).order("name").limit(501);
     if (projectError || !projects || projects.length > 500)
       return reply({ error: "Não foi possível listar os projetos da organização." }, 503);
     const { data: assignments, error: assignError } = await admin.from("gar_assignments")
       .select("project_id,user_id").eq("org_id", org).limit(2001);
     if (assignError || !assignments || assignments.length > 2000)
       return reply({ error: "Não foi possível listar vínculos de projetos." }, 503);
-    const memberIds = new Set(members.map(m => m.id));
     return reply({ members: members.map(m => ({
       ...m, projects: assignments.filter(a => a.user_id === m.id).map(a => a.project_id),
     })), projects });
@@ -116,7 +115,7 @@ const authenticated = withSupabase({ auth: "user" }, async (req, ctx) => {
       return reply({ error: "Selecione de 1 a 50 projetos válidos, sem duplicações." }, 400);
     // Verificar que TODOS os projetos escolhidos pertencem à organização solicitada.
     const { data: allowedProjects, error: projectError } = await admin.from("gar_projects")
-      .select("id").eq("org_id", org).in("id", projectIds);
+      .select("id").eq("org_id", org).eq("archived", false).in("id", projectIds);
     if (projectError || (allowedProjects || []).length !== projectIds.length)
       return reply({ error: "Um ou mais projetos são inválidos para esta organização." }, 400);
 
@@ -167,9 +166,15 @@ const authenticated = withSupabase({ auth: "user" }, async (req, ctx) => {
     .select("role").eq("org_id", org).eq("user_id", target).maybeSingle();
   if (findError || existing?.role !== "consultant")
     return reply({ error: "Vínculo de consultor não encontrado." }, 404);
+  // A chave estrangeira gar_assignments(org_id,user_id) referencia gar_users.
+  // Excluir primeiro as atribuições; se a remoção do vínculo falhar,
+  // a operação exige revisão administrativa antes de ser repetida.
+  const { error: assignmentError } = await admin.from("gar_assignments").delete()
+    .eq("org_id", org).eq("user_id", target);
+  if (assignmentError) return reply({ error: "Falha ao revogar atribuições de projetos." }, 503);
   const { error } = await admin.from("gar_users").delete()
     .eq("org_id", org).eq("user_id", target).eq("role", "consultant");
-  if (error) return reply({ error: "Falha ao revogar acesso." }, 503);
+  if (error) return reply({ error: "Falha ao revogar o vínculo; atribuições já removidas. Solicite revisão administrativa." }, 503);
   return reply({ ok: true, message: "Acesso à organização revogado. Sessões e acessos já em cache exigem política adicional de revalidação." });
 });
 
