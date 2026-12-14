@@ -3,6 +3,7 @@ export function setupTeamManagement({client, org, isAdmin}) {
   const $ = id => document.getElementById(id);
   const panel = $('teamManagement'), link = $('teamLink');
   const form = $('teamForm'), list = $('teamList'), message = $('teamMessage');
+  const credentials = $('teamCredentials'), provisional = $('teamProvisional');
   let busy = false, generation = 0;
   const status = text => { message.textContent = text; };
   const allowed = () => isAdmin() && navigator.onLine && Boolean(org());
@@ -12,6 +13,8 @@ export function setupTeamManagement({client, org, isAdmin}) {
     link.hidden = true;
     list.replaceChildren();
     form.reset();
+    credentials.hidden = true;
+    provisional.value = '';
     status('');
   }
   async function call(action, payload = {}) {
@@ -54,7 +57,7 @@ export function setupTeamManagement({client, org, isAdmin}) {
         const name = document.createElement('strong');
         name.textContent = m.name || m.email;
         const extra = document.createElement('small');
-        extra.textContent = m.email + (m.confirmed ? ' · conta confirmada' : ' · convite pendente');
+        extra.textContent = m.email + (m.confirmed ? ' · conta cadastrada' : ' · confirmação pendente');
         detail.append(name, extra);
         const revoke = document.createElement('button');
         revoke.type = 'button';
@@ -80,14 +83,20 @@ export function setupTeamManagement({client, org, isAdmin}) {
     }
     busy = true;
     $('teamInvite').disabled = true;
-    status('Enviando convite...');
+    status('Cadastrando profissional...');
+    credentials.hidden = true;
+    provisional.value = '';
     try {
-      const result = await call('invite', {name, email});
+      const result = await call('create', {name, email});
       form.reset();
       await refresh();
-      status(result.message || 'Convite enviado.');
+      if (typeof result.password === 'string' && result.password.length > 0) {
+        provisional.value = result.password;
+        credentials.hidden = false;
+      }
+      status(result.message || 'Profissional cadastrado.');
     } catch (e) {
-      status('Convite não concluído: ' + e.message);
+      status('Cadastro não concluído: ' + e.message);
     } finally {
       busy = false; $('teamInvite').disabled = false;
     }
@@ -105,6 +114,13 @@ export function setupTeamManagement({client, org, isAdmin}) {
     } catch (e) {
       status('Não foi possível revogar: ' + e.message);
     } finally { busy = false; button.disabled = false; }
+  });
+  $('teamCopyPassword').addEventListener('click', async () => {
+    if (!provisional.value) return;
+    try {
+      await navigator.clipboard.writeText(provisional.value);
+      status('Senha copiada. Encaminhe somente ao profissional por canal seguro. Evite mensageiros sem proteção e elimine a cópia após o uso.');
+    } catch { status('Não foi possível copiar. Selecione a senha provisória manualmente.'); }
   });
   $('teamReload').addEventListener('click', () => { if (!busy) refresh(); });
   return {hide, refresh};
