@@ -1,0 +1,61 @@
+name: Verificar equipe G.A.R.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'gar-producao/**'
+      - 'supabase/functions/gar-team/**'
+      - 'supabase/migrations/*gar_consultores*'
+      - 'docs/GAR-cadastro-consultores.md'
+      - '.github/workflows/verificar-equipe-gar.yml'
+  push:
+    branches: [gar-cadastro-consultores-2026]
+jobs:
+  validar-interface:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Sintaxe do aplicativo e service worker
+        run: |
+          node --check gar-producao/app.js
+          node --check gar-producao/team.js
+          node --check gar-producao/sw.js
+      - name: Verificar integração da interface e cache
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          page=Path('gar-producao/index.html').read_text()
+          app=Path('gar-producao/app.js').read_text()
+          sw=Path('gar-producao/sw.js').read_text()
+          team=Path('gar-producao/team.js').read_text()
+          backend=Path('supabase/functions/gar-team/index.ts').read_text()
+          assert 'id="teamManagement"' in page and 'id="teamLink"' in page
+          assert "from './team.js'" in app and "teamManagement.refresh()" in app
+          assert "'team.js'" in sw
+          assert 'V14.18.0-PROD.4' in page and 'V14.18.0-PROD.4' in app and 'V14.18.0-PROD.4' in sw
+          assert "auth: \"user\"" in backend
+          assert 'createClient(supabaseUrl, serviceRoleKey' in backend and 'admin.from("gar_users")' in backend
+          assert 'auth.admin.createUser' in backend
+          assert 'auth.admin.updateUserById' in backend
+          assert 'gar_password_change_required' in backend
+          assert 'SUPABASE_SERVICE_ROLE_KEY' in backend
+          assert 'GAR_TEAM_ADMIN_LOOKUP_FAILED' in backend
+          assert 'id="teamProjects"' in page and 'selectedOptions' in team
+          assert 'admin.from("gar_assignments").insert(' in backend
+          assert 'allowedProjects' in backend
+          sql=Path('supabase/migrations/20261214_gar_consultores_ativacao_rls.sql').read_text()
+          assert 'gar_account_activated' in sql and 'create or replace function public.gar_role' in sql
+          assert 'drop policy if exists assignments_read' in sql
+          assert 'drop policy if exists users_read' in sql
+          grants=Path('supabase/migrations/20261215_gar_consultores_service_role.sql').read_text()
+          assert 'GRANT SELECT, INSERT, DELETE' in grants and 'TO service_role' in grants
+          assert "call('create'" in team
+          assert "action:'change_password'" in app
+          assert 'id="passwordSetup"' in page
+          assert "functions.invoke('gar-team'" in team
+          assert not Path('gar-producao/ativar.html').exists()
+          print('Estrutura de cadastro de consultores consistente.')
+          PY
