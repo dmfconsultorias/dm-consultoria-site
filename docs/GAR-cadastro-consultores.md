@@ -3,7 +3,7 @@
 ## Situação
 Implementação em Pull Request #7, ainda em rascunho. O cadastro ocorre diretamente no aplicativo, sem convite por e-mail. A conta é criada pela função protegida gar-team no Supabase de produção. A senha provisória é gerada no servidor, entregue apenas uma vez na resposta do cadastro e substituída no primeiro login.
 
-**NÃO INTEGRAR À MAIN ANTES DA HOMOLOGAÇÃO.** GitHub Pages não implanta funções do Supabase.
+**Piloto homologado para o fluxo principal em 15/12/2026:** cadastro, troca obrigatória de senha, lista de projetos e revogação online. Acesso direto a projetos não autorizados, modo offline e outras superfícies de API não foram auditados integralmente. GitHub Pages não implanta funções do Supabase. **Não integrar à main antes de configurar e conferir o Supabase de produção.**
 
 ## Pré-requisitos
 1. Confirmar projeto Supabase de produção associado a gar-producao/config.js.
@@ -13,12 +13,17 @@ Implementação em Pull Request #7, ainda em rascunho. O cadastro ocorre diretam
 5. Credenciais administrativas são gerenciadas exclusivamente pelo Supabase/backend; jamais no JavaScript público.
 6. A URL de convite /gar-producao/ativar.html não é usada e pode ser removida da allowlist posteriormente, sem alterar outras URLs.
 
-## Implantação
-- Publicar supabase/functions/gar-team/index.ts como função gar-team pelo Supabase.
-- Manter autenticação obrigatória de usuário (auth:user); não expor função anônima.
-- Conferir as variáveis de ambiente de acesso administrativo e as permissões da função.
-- Não alterar o módulo piloto /auditoria/.
-- Aguardar testes de ponta a ponta antes de integrar PR #7 à main.
+## Implantação em produção — ordem operacional
+1. **Confirmar que o Supabase selecionado é `gar-producao`, não o piloto `dm-consultoria-gar`.**
+2. Preparar um ponto de recuperação adequado dos dados de produção e registrar definições atuais de `gar_role`, `users_read`, `assignments_read` antes de modificar RLS. O SQL de rollback **do piloto não deve ser aplicado cegamente em produção**.
+3. Executar `supabase/migrations/20261214_gar_consultores_ativacao_rls.sql` em produção. Essa proteção é pré-requisito do primeiro acesso de contas provisórias.
+4. Executar `supabase/migrations/20261215_gar_consultores_service_role.sql` em produção. No piloto a falta desses GRANTs produziu `42501: permission denied for table gar_users`.
+5. No Supabase de produção, publicar **`supabase/functions/gar-team/index.ts`** como Edge Function `gar-team`. O backend utiliza `withSupabase({auth:"user"})` e cliente administrativo explícito com `SUPABASE_SERVICE_ROLE_KEY`, exclusivamente no servidor. No piloto foi necessário deixar **"Verify JWT with legacy secret" OFF** para esse modelo moderno; a autenticação de usuário permanece obrigatória no código. Não fornecer chaves manualmente ao navegador.
+6. Realizar uma única checagem operacional com administrador autorizado: `list` deve exibir consultores/projetos; se falhar, corrigir antes de habilitar a interface. Não criar contas reais para diagnosticar configuração.
+7. Após configurar o backend, verificar revisão e checks da PR #7, então liberar merge em `main`. Apenas esse merge publica a interface em `/gar-producao/`.
+8. Confirmar versão `V14.18.0-PROD.4` sincronizada em `index.html`, `app.js` e `sw.js`; certificar-se de que o serviço no navegador carregou a nova versão.
+
+Não alterar o módulo piloto `/auditoria/`. Não conceder GRANT a `anon` ou `authenticated`. Não tentar corrigir `42501` desativando políticas RLS.
 
 ## Fluxo
 1. Administrador escolhe organização, abre Equipe e Consultores e insere nome e e-mail.
@@ -59,9 +64,11 @@ app_metadata.gar_password_change_required=true. Sem a flag, os usuários atuais
 mantêm a mesma experiência. É NECESSÁRIO testar rollback, permissões e função de
 sincronização em ambiente controlado antes de executar na produção.
 
-**A migração ainda NÃO foi aplicada ao Supabase; a Edge Function ainda NÃO foi publicada.**
-Não executar migrations ou criar usuários reais até completar a homologação.
+**Estado em 15/12/2026:** a migração e a Edge Function foram aplicadas no Supabase do **piloto**, com fluxo principal exercitado e GRANTs internos corrigidos. **Não há confirmação de execução dessas mudanças no Supabase de produção**. A PR #7 continua em rascunho.
 
 Atenção: a rotina de cadastro lista os projetos disponíveis, mas não oferece edição
 posterior das atribuições nesta primeira entrega. Para corrigir atribuições de
 usuários existentes, será necessária ampliação administrativa adicional.
+
+## Limite da homologação
+A seleção de apenas um projeto no menu do consultor e o desaparecimento da organização após revogação demonstram o comportamento online observado, **não** prova abrangente de bloqueio de requisições diretas ou acesso a dados previamente armazenados offline. Antes de disponibilizar o módulo amplamente, acompanhar qualquer falha nesse controle, inclusive JWT antigo, RPCs e Storage. Não prometer revogação instantânea de caches offline.
