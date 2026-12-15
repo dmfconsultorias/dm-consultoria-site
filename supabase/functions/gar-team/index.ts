@@ -1,6 +1,7 @@
 // G.A.R. — gestão segura de consultores da organização.
 // Implantação e homologação no PILOTO antes de liberar em produção.
 import { withSupabase } from "npm:@supabase/server@1";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ORIGIN = "https://demconsultorias.com.br";
 const BASE_HEADERS = {
@@ -39,7 +40,18 @@ const authenticated = withSupabase({ auth: "user" }, async (req, ctx) => {
   if (authError || !callerId || callerId !== ctx.userClaims?.id)
     return reply({ error: "Sessão não autorizada." }, 401);
 
-  const admin = ctx.supabaseAdmin;
+  // Cliente administrativo isolado da sessão do usuário. A chave service_role
+  // é injetada automaticamente no runtime das Edge Functions hospedadas.
+  // Nunca recebe Authorization do navegador e nunca é devolvida na resposta.
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceRoleKey) {
+    console.error("GAR_TEAM_SERVICE_ROLE_UNAVAILABLE");
+    return reply({ error: "Credencial administrativa do servidor indisponível." }, 503);
+  }
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
   if (action === "change_password") {
     // Troca inicial é validada no servidor; a senha provisória não é reutilizável.
     const { data: current, error: currentError } = await admin.auth.admin.getUserById(callerId);
