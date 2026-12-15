@@ -1,10 +1,19 @@
 [
   {
+    "tipo": "Mini-e-book",
+    "categoria": "Atendimento e fidelização",
+    "titulo": "Excelência em Atendimento e Estratégias de Fidelização",
+    "descricao": "Material prático sobre experiência do cliente, escuta ativa, recuperação de falhas, jornada de atendimento e indicadores de satisfação, esforço e retenção, com estudos de caso.",
+    "url": "/conteudos/ebooks/excelencia-atendimento-estrategias-fidelizacao.pdf",
+    "leitura": "PDF gratuito · 10 páginas",
+    "data": "2026-12-15"
+  },
+  {
     "tipo": "Artigo",
     "categoria": "Gestão financeira",
     "titulo": "CMV: como transformar o custo de mercadorias em decisões",
-"titulo_seo": "CMV e Gestão de Custos",
- "descricao": "No setor de Alimentos & Bebidas, conhecer o CMV é essencial — mas o indicador só cria valor quando orienta ações de compra, estoque, ficha técnica e precificação.",
+    "titulo_seo": "CMV e Gestão de Custos",
+    "descricao": "No setor de Alimentos & Bebidas, conhecer o CMV é essencial — mas o indicador só cria valor quando orienta ações de compra, estoque, ficha técnica e precificação.",
     "url": "/conteudos/artigos/cmv-e-gestao-de-custos.html",
     "leitura": "6 min",
     "data": "2026-12-11"
@@ -13,7 +22,7 @@
     "tipo": "Artigo",
     "categoria": "Auditoria e processos",
     "titulo": "Auditoria operacional: como sair do checklist e gerar melhorias",
-"titulo_seo": "Auditoria Operacional",
+    "titulo_seo": "Auditoria Operacional",
     "descricao": "Uma auditoria útil não termina na constatação do problema. O valor está em registrar evidências, avaliar riscos, priorizar correções e confirmar sua eficácia.",
     "url": "/conteudos/artigos/auditoria-operacional-que-gera-acao.html",
     "leitura": "5 min",
@@ -27,18 +36,16 @@
     "url": "/conteudos/ebooks/guia-pratico-indicadores-ab.pdf",
     "leitura": "PDF gratuito",
     "data": "2026-12-11"
- 
   },
   {
     "tipo": "Artigo",
     "categoria": "Indicadores e rentabilidade",
     "titulo": "Os 7 indicadores essenciais para melhorar a rentabilidade de restaurantes",
-"titulo_seo": "7 Indicadores de Rentabilidade",
+    "titulo_seo": "7 Indicadores de Rentabilidade",
     "descricao": "Conheça sete indicadores fundamentais para melhorar o controle financeiro, reduzir desperdícios e aumentar a rentabilidade de restaurantes, com exemplos práticos e orientações de gestão.",
     "url": "/conteudos/artigos/7-indicadores-rentabilidade-restaurantes.html",
     "leitura": "9 min",
     "data": "2026-12-11"
- 
   },
   {
     "tipo": "Mini-e-book",
@@ -49,16 +56,14 @@
     "leitura": "PDF gratuito",
     "data": "2026-12-11"
   },
-{
-  "tipo": "Artigo",
-  "categoria": "Gestão operacional e rentabilidade",
-  "titulo": "Como reduzir desperdícios e melhorar a rentabilidade de restaurantes",
-  "titulo_seo": "Reduzir Desperdícios em Restaurantes",
-  "descricao": "Aprenda a medir perdas, organizar estoques, padronizar fichas técnicas e transformar desperdícios em ações que melhoram a rentabilidade.",
-  "url": "/conteudos/artigos/como-reduzir-desperdicios-restaurantes.html",
-  "leitura": "10 min",
-  "data": "2026-12-12"
-}
-
+  {
+    "tipo": "Artigo",
+    "categoria": "Gestão operacional e rentabilidade",
+    "titulo": "Como reduzir desperdícios e melhorar a rentabilidade de restaurantes",
+    "titulo_seo": "Reduzir Desperdícios em Restaurantes",
+    "descricao": "Aprenda a medir perdas, organizar estoques, padronizar fichas técnicas e transformar desperdícios em ações que melhoram a rentabilidade.",
+    "url": "/conteudos/artigos/como-reduzir-desperdicios-restaurantes.html",
+    "leitura": "10 min",
+    "data": "2026-12-12"
+  }
 ]
-
