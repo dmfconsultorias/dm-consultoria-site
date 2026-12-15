@@ -59,7 +59,18 @@ const authenticated = withSupabase({ auth: "user" }, async (req, ctx) => {
   }
   const { data: permission, error: permissionError } = await admin.from("gar_users")
     .select("role").eq("org_id", org).eq("user_id", callerId).maybeSingle();
-  if (permissionError) return reply({ error: "Não foi possível validar a permissão." }, 503);
+  if (permissionError) {
+    // Registra somente o erro do PostgREST, sem tokens, e-mail, senha ou JWT.
+    console.error("GAR_TEAM_ADMIN_LOOKUP_FAILED", {
+      code: permissionError.code ?? "UNKNOWN",
+      message: permissionError.message ?? "Falha ao consultar gar_users",
+    });
+    return reply({
+      error: "Não foi possível validar a permissão.",
+      diagnostic: "GAR_TEAM_ADMIN_LOOKUP_FAILED",
+      db_code: permissionError.code ?? "UNKNOWN",
+    }, 503);
+  }
   if (permission?.role !== "admin")
     return reply({ error: "Somente administradores desta organização." }, 403);
 
